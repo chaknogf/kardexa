@@ -91,3 +91,4 @@ ejecutar.
 - No reutiliza el stack offline/Dexie de la app médica: este flujo requiere
   stock y estados frescos.
 # kardexa
+# kardexa
