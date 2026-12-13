@@ -80,6 +80,7 @@
   --theme-surface: var(--panel);
   --theme-surface-raised: var(--surface);
   --theme-surface-deep: var(--deep);
+  --theme-sidebar: var(--panel);
   --theme-overlay: var(--overlay);
 
   --theme-text: var(--text);

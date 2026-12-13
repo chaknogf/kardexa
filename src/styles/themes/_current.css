@@ -2,10 +2,9 @@
    THEME: CURRENT (referencia) — skeuomorfismo oscuro actual
    ═══════════════════════════════════════════════════════════════
 
-   Tema por defecto. Reproduce exactamente la identidad visual
-   actual: superficies azul oscuro, acento azul eléctrico, bordes
-   translúcidos (--rim), texto azul claro y fondo con degradado
-   radial cian.
+   Tema por defecto. Superficies azul pizarra, acento azul eléctrico,
+   bordes translúcidos (--rim), texto blanco de alto contraste y
+   fondo con degradado radial cian.
 
    Se aplica por defecto (también con data-theme="current" en el
    elemento raíz). Las variables base se sobrescriben por completo
@@ -17,7 +16,7 @@
 
   /* ── PALETA DE ACENTO ── */
   --accent: #3b82f6;
-  --accent-light: #60a5fa;
+  --accent-light: #e8f0ff;
   --accent-deep: #2563eb;
   --accent-dark: #1d4ed8;
   --secondary: #818cf8;          /* índigo: complementario del azul cosmos */
@@ -38,10 +37,12 @@
   --text-print-blue-mute: #ec5819d7;
   --bs-body-color: var(--text-relative);
 
-  /* ── SUPERFICIES OSCURAS ── */
+  /* ── SUPERFICIES ── */
   --deep: #060d1f;
-  --panel: #0a1428;
+  --panel: #2c374f;
   --surface: #0f1e3a;
+  /* La sidebar conserva el fondo original oscuro. */
+  --theme-sidebar: #0a1428;
   --overlay: rgba(2, 5, 12, 0.78);
 
 
@@ -50,7 +51,7 @@
   --rim-hot: rgba(96, 165, 250, 0.35);
 
   /* ── TEXTOS / ACENTOS ── */
-  --text-relative:#fbbf24;
+  --text-relative: #ffffff;
   --pulse: #3b82f6;
   --pulse-dim: rgba(59, 130, 246, 0.18);
   --star: #60a5fa;
@@ -61,11 +62,11 @@
   --red-dim: rgba(248, 113, 113, 0.15);
   --amber: #fbbf24;
   --amber-dim: rgba(251, 191, 36, 0.15);
-  --text: #e2eeff;
-  --muted: #4a6fa5;
+  --text: #ffffff;
+  --muted: #dbe7ff;
 
   /* Textos derivados usados por los tokens semánticos */
-  --text-faint: rgba(226, 238, 255, 0.5);
+  --text-faint: rgba(255, 255, 255, 0.86);
   --text-inverse: #ffffff;
 
   /* ── FONDOS SEMÁNTICOS (estados) ── */
@@ -80,7 +81,7 @@
   --font-serif: 'Source Serif 4', Georgia, serif;
 
   /* ── GLASS COMPAT ── */
-  --glass-bg: rgba(10, 20, 40, 0.85);
+  --glass-bg: rgba(44, 55, 79, 0.85);
   --glass-border: rgba(96, 165, 250, 0.15);
   --shadow-soft: 0 4px 16px rgba(0, 0, 0, 0.4);
 

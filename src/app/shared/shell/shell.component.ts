@@ -238,7 +238,7 @@ const ROLES: Record<string, string> = {
       height: 100dvh;
       padding: var(--theme-space-3);
       border-right: 1px solid var(--theme-border);
-      background: color-mix(in srgb, var(--theme-surface) 88%, transparent);
+      background: color-mix(in srgb, var(--theme-sidebar) 88%, transparent);
       backdrop-filter: blur(14px);
       overflow-y: auto;
     }
