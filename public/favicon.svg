@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Kardexa">
+  <defs>
+    <linearGradient id="kdx" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3b82f6" />
+      <stop offset="1" stop-color="#a78bfa" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="#0b1220" />
+  <path d="M20 14h20l10 10v26H20z" fill="none" stroke="url(#kdx)" stroke-width="3.5" stroke-linejoin="round" />
+  <path d="M40 14v10h10" fill="none" stroke="url(#kdx)" stroke-width="3.5" stroke-linejoin="round" />
+  <path d="M26 32h18M26 40h18M26 48h11" stroke="#93c5fd" stroke-width="3" stroke-linecap="round" />
+</svg>
