@@ -25,13 +25,14 @@ import { IconComponent } from '../../shared/icon.component';
         <p class="brand-kicker">Flujo operativo hospitalario</p>
         <h1 class="brand-title">Kardexa</h1>
         <p class="brand-lead">
-          Insumos, farmacia y enfermería en una sola línea de trabajo:
-          solicitar, aprobar, despachar y administrar con trazabilidad.
+          Insumos, farmacia, bodega y enfermería en una sola línea de trabajo:
+          desde la lista básica y el dictamen técnico hasta la asignación por expediente.
         </p>
         <ul class="brand-steps">
-          <li><span>01</span> Enfermería solicita lo que el servicio necesita</li>
-          <li><span>02</span> Farmacia aprueba y despacha por lote (FEFO)</li>
-          <li><span>03</span> Enfermería administra y registra el consumo</li>
+          <li><span>01</span> Catálogo, lista básica y dictamen técnico con importación CSV</li>
+          <li><span>02</span> Solicitud de pedido, orden de compra documental e ingreso con factura</li>
+          <li><span>03</span> Requisiciones, despachos, devoluciones, inventario a ciegas y kardex</li>
+          <li><span>04</span> Enfermería asigna insumos por expediente en hospitalización, emergencia o coex</li>
         </ul>
       </section>
 

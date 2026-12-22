@@ -7,7 +7,8 @@ import { AuthService } from '../service/auth.service';
  * Restringe una ruta a los roles indicados.
  *
  * `admin` siempre pasa; los demás roles se comparan con el valor de `role`
- * que entrega `back_sys` (paramedic, jefe_farmacia, auxiliar_farmacia, ...).
+ * que entrega `back_sys` (jefe_farmacia, auxiliar_farmacia,
+ * estadistica_farmacia, bodega, jefe_servicio, subdirector_enfermeria, ...).
  */
 export const roleGuard = (roles: readonly string[]): CanActivateFn => () => {
   const auth = inject(AuthService);

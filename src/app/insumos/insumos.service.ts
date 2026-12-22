@@ -13,6 +13,17 @@ import {
   Despacho, DespachoCreate, DespachoListResponse,
   Atencion, AtencionDetalle, AtencionListResponse, AtencionCreate, AtencionInsumoCreate, AtencionInsumo,
   Unidosis, UnidosisCreate, UnidosisListResponse,
+  ListaBasica, ListaBasicaCreate, ListaBasicaUpdate, ListaBasicaListResponse,
+  DictamenTecnico, DictamenTecnicoCreate, DictamenTecnicoUpdate, DictamenTecnicoListResponse,
+  SolicitudPedido, SolicitudPedidoCreate, SolicitudPedidoListResponse,
+  OrdenCompra, OrdenCompraCreate, OrdenCompraListResponse,
+  IngresoAlmacen, IngresoAlmacenCreate, IngresoAlmacenListResponse,
+  InventarioACiegas, InventarioACiegasCreate, InventarioACiegasListResponse,
+  Devolucion, DevolucionCreate, DevolucionListResponse,
+  AsignacionInsumo, AsignacionInsumoCreate, AsignacionInsumoListResponse,
+  ReporteMovimientosTurno, ReporteMovimientosServicios, ReporteServicio, ReporteStocks,
+  ImportacionInsumo, ImportacionInsumoListResponse,
+  ImportarCsvResultado, ImportarDocumentoCsvResultado,
 } from './insumos.model';
 
 @Injectable({ providedIn: 'root' })
@@ -23,16 +34,18 @@ export class InsumosService extends BaseApiService {
 
   // Catálogo
   listarInsumos(params?: any): Observable<InsumoListResponse> {
-    return this.http.get<InsumoListResponse>(`${this.base}`, { params: this.limpiarParametros(params || {}) });
+    // Con barra final: evita el 307 de FastAPI (`/insumos` → `/insumos/`), que
+    // al cambiar de origen pierde el Authorization y cerraba la sesión.
+    return this.http.get<InsumoListResponse>(`${this.base}/`, { params: this.limpiarParametros(params || {}) });
   }
   obtenerInsumo(id: number): Observable<InsumoDetalle> { return this.http.get<InsumoDetalle>(`${this.base}/${id}`); }
-  crearInsumo(body: InsumoCreate): Observable<Insumo> { return this.http.post<Insumo>(`${this.base}`, body); }
+  crearInsumo(body: InsumoCreate): Observable<Insumo> { return this.http.post<Insumo>(`${this.base}/`, body); }
   actualizarInsumo(id: number, body: Partial<InsumoCreate>): Observable<Insumo> { return this.http.put<Insumo>(`${this.base}/${id}`, body); }
   eliminarInsumo(id: number): Observable<void> { return this.http.delete<void>(`${this.base}/${id}`); }
   contarCatalogo(): Observable<{ total: number }> { return this.http.get<{ total: number }>(`${this.base}/contar`); }
-  importarCsv(file: File): Observable<any> {
+  importarCsv(file: File): Observable<ImportarCsvResultado> {
     const fd = new FormData(); fd.append('file', file);
-    return this.http.post(`${this.base}/importar-csv`, fd);
+    return this.http.post<ImportarCsvResultado>(`${this.base}/importar-csv`, fd);
   }
   listarPresentaciones(params?: any): Observable<PresentacionListResponse> {
     return this.http.get<PresentacionListResponse>(`${this.base}/presentaciones`, { params: this.limpiarParametros(params || {}) });
@@ -102,4 +115,94 @@ export class InsumosService extends BaseApiService {
   obtenerUnidosis(id: number): Observable<Unidosis> { return this.http.get<Unidosis>(`${this.base}/unidosis/${id}`); }
   administrarUnidosis(id: number): Observable<Unidosis> { return this.http.post<Unidosis>(`${this.base}/unidosis/${id}/administrar`, {}); }
   cancelarUnidosis(id: number): Observable<Unidosis> { return this.http.post<Unidosis>(`${this.base}/unidosis/${id}/cancelar`, {}); }
+
+  // ── Proceso completo (migración 091) ──
+  listarListasBasicas(params?: any): Observable<ListaBasicaListResponse> {
+    return this.http.get<ListaBasicaListResponse>(`${this.base}/listas-basicas`, { params: this.limpiarParametros(params || {}) });
+  }
+  crearListaBasica(body: ListaBasicaCreate): Observable<ListaBasica> { return this.http.post<ListaBasica>(`${this.base}/listas-basicas`, body); }
+  actualizarListaBasica(id: number, body: ListaBasicaUpdate): Observable<ListaBasica> { return this.http.put<ListaBasica>(`${this.base}/listas-basicas/${id}`, body); }
+
+  importarListaBasicaCsv(
+    file: File,
+    params?: { lista_basica_id?: number | null; almacen_id?: number | null; observaciones?: string },
+  ): Observable<ImportarDocumentoCsvResultado> {
+    const fd = new FormData(); fd.append('file', file);
+    return this.http.post<ImportarDocumentoCsvResultado>(`${this.base}/listas-basicas/importar-csv`, fd, {
+      params: this.limpiarParametros(params || {}),
+    });
+  }
+
+  listarDictamenes(params?: any): Observable<DictamenTecnicoListResponse> {
+    return this.http.get<DictamenTecnicoListResponse>(`${this.base}/dictamenes-tecnicos`, { params: this.limpiarParametros(params || {}) });
+  }
+  crearDictamen(body: DictamenTecnicoCreate): Observable<DictamenTecnico> { return this.http.post<DictamenTecnico>(`${this.base}/dictamenes-tecnicos`, body); }
+  actualizarDictamen(id: number, body: DictamenTecnicoUpdate): Observable<DictamenTecnico> { return this.http.put<DictamenTecnico>(`${this.base}/dictamenes-tecnicos/${id}`, body); }
+  autorizarDictamen(id: number): Observable<DictamenTecnico> { return this.http.post<DictamenTecnico>(`${this.base}/dictamenes-tecnicos/${id}/autorizar`, {}); }
+  importarDictamenCsv(
+    file: File,
+    params?: {
+      dictamen_tecnico_id?: number | null;
+      lista_basica_id?: number | null;
+      justificacion?: string;
+      observaciones?: string;
+    },
+  ): Observable<ImportarDocumentoCsvResultado> {
+    const fd = new FormData(); fd.append('file', file);
+    return this.http.post<ImportarDocumentoCsvResultado>(`${this.base}/dictamenes-tecnicos/importar-csv`, fd, {
+      params: this.limpiarParametros(params || {}),
+    });
+  }
+
+  listarImportaciones(params?: { tipo?: string; skip?: number; limit?: number }): Observable<ImportacionInsumoListResponse> {
+    return this.http.get<ImportacionInsumoListResponse>(`${this.base}/importaciones`, {
+      params: this.limpiarParametros(params || {}),
+    });
+  }
+  obtenerImportacion(id: number): Observable<ImportacionInsumo> {
+    return this.http.get<ImportacionInsumo>(`${this.base}/importaciones/${id}`);
+  }
+
+  listarSolicitudesPedido(params?: any): Observable<SolicitudPedidoListResponse> {
+    return this.http.get<SolicitudPedidoListResponse>(`${this.base}/solicitudes-pedido`, { params: this.limpiarParametros(params || {}) });
+  }
+  crearSolicitudPedido(body: SolicitudPedidoCreate): Observable<SolicitudPedido> { return this.http.post<SolicitudPedido>(`${this.base}/solicitudes-pedido`, body); }
+  listarOrdenesCompra(params?: any): Observable<OrdenCompraListResponse> {
+    return this.http.get<OrdenCompraListResponse>(`${this.base}/ordenes-compra`, { params: this.limpiarParametros(params || {}) });
+  }
+  crearOrdenCompra(body: OrdenCompraCreate): Observable<OrdenCompra> { return this.http.post<OrdenCompra>(`${this.base}/ordenes-compra`, body); }
+
+  listarIngresosAlmacen(params?: any): Observable<IngresoAlmacenListResponse> {
+    return this.http.get<IngresoAlmacenListResponse>(`${this.base}/ingresos-almacen`, { params: this.limpiarParametros(params || {}) });
+  }
+  crearIngresoAlmacen(body: IngresoAlmacenCreate): Observable<IngresoAlmacen> { return this.http.post<IngresoAlmacen>(`${this.base}/ingresos-almacen`, body); }
+
+  listarInventariosACiegas(params?: any): Observable<InventarioACiegasListResponse> {
+    return this.http.get<InventarioACiegasListResponse>(`${this.base}/inventarios-a-ciegas`, { params: this.limpiarParametros(params || {}) });
+  }
+  crearInventarioACiegas(body: InventarioACiegasCreate): Observable<InventarioACiegas> { return this.http.post<InventarioACiegas>(`${this.base}/inventarios-a-ciegas`, body); }
+  rectificarInventarioACiegas(id: number): Observable<InventarioACiegas> { return this.http.post<InventarioACiegas>(`${this.base}/inventarios-a-ciegas/${id}/rectificar`, {}); }
+
+  listarDevoluciones(params?: any): Observable<DevolucionListResponse> {
+    return this.http.get<DevolucionListResponse>(`${this.base}/devoluciones`, { params: this.limpiarParametros(params || {}) });
+  }
+  crearDevolucion(body: DevolucionCreate): Observable<Devolucion> { return this.http.post<Devolucion>(`${this.base}/devoluciones`, body); }
+
+  listarAsignacionesInsumo(params?: any): Observable<AsignacionInsumoListResponse> {
+    return this.http.get<AsignacionInsumoListResponse>(`${this.base}/asignaciones-insumo`, { params: this.limpiarParametros(params || {}) });
+  }
+  crearAsignacionInsumo(body: AsignacionInsumoCreate): Observable<AsignacionInsumo> { return this.http.post<AsignacionInsumo>(`${this.base}/asignaciones-insumo`, body); }
+
+  reporteMovimientosTurno(params?: any): Observable<ReporteMovimientosTurno> {
+    return this.http.get<ReporteMovimientosTurno>(`${this.base}/reportes/movimientos-turno`, { params: this.limpiarParametros(params || {}) });
+  }
+  reporteMovimientosServicios(params?: any): Observable<ReporteMovimientosServicios> {
+    return this.http.get<ReporteMovimientosServicios>(`${this.base}/reportes/movimientos-servicios`, { params: this.limpiarParametros(params || {}) });
+  }
+  reporteServicio(params?: any): Observable<ReporteServicio> {
+    return this.http.get<ReporteServicio>(`${this.base}/reportes/servicio`, { params: this.limpiarParametros(params || {}) });
+  }
+  reporteStocks(params?: any): Observable<ReporteStocks> {
+    return this.http.get<ReporteStocks>(`${this.base}/reportes/stocks`, { params: this.limpiarParametros(params || {}) });
+  }
 }

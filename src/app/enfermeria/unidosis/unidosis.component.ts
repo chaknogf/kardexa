@@ -2,6 +2,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 import { InsumosService } from '../../insumos/insumos.service';
+import { AuthService } from '../../service/auth.service';
 import { Unidosis, UnidosisListResponse } from '../../insumos/insumos.model';
 
 /**
@@ -19,7 +20,13 @@ import { Unidosis, UnidosisListResponse } from '../../insumos/insumos.model';
     <header class="page-head">
       <p class="eyebrow">Enfermería · Unidosis</p>
       <h2>Administración al pie de cama</h2>
-      <p class="muted">Confirma la dosis preparada por farmacia antes de administrarla.</p>
+      <p class="muted">
+        @if (puedeAdministrar()) {
+          Confirma la dosis preparada por farmacia antes de administrarla.
+        } @else {
+          Consulta las dosis preparadas por farmacia; administrar requiere permiso de unidosis.
+        }
+      </p>
     </header>
 
     @if (error) {
@@ -73,7 +80,7 @@ import { Unidosis, UnidosisListResponse } from '../../insumos/insumos.model';
           <p class="uni-obs">Observaciones: {{ u.observaciones }}</p>
         }
 
-        @if (u.estado === 'preparada') {
+        @if (u.estado === 'preparada' && puedeAdministrar()) {
           <div class="acciones">
             <button
               type="button"
@@ -84,6 +91,8 @@ import { Unidosis, UnidosisListResponse } from '../../insumos/insumos.model';
               {{ procesandoId === u.id ? 'Administrando…' : '✓ Administrar' }}
             </button>
           </div>
+        } @else if (u.estado === 'preparada') {
+          <p class="uni-obs">Pendiente de administración por personal autorizado de enfermería.</p>
         }
       </article>
     }
@@ -174,6 +183,9 @@ import { Unidosis, UnidosisListResponse } from '../../insumos/insumos.model';
 })
 export class UnidosisEnfermeriaComponent implements OnInit {
   private svc = inject(InsumosService);
+  private auth = inject(AuthService);
+
+  readonly puedeAdministrar = () => this.auth.tienePermiso('unidosis_escribir');
 
   items: Unidosis[] = [];
   procesandoId: number | null = null;

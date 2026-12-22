@@ -2,6 +2,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { InsumosService } from '../../insumos/insumos.service';
+import { AuthService } from '../../service/auth.service';
 import { Kardex, KardexListResponse } from '../../insumos/insumos.model';
 
 /**
@@ -22,9 +23,11 @@ import { Kardex, KardexListResponse } from '../../insumos/insumos.model';
         <h2>Movimientos de stock</h2>
         <p class="muted">Entradas, salidas, traslados, consumos y ajustes por lote.</p>
       </div>
-      <a class="theme-btn theme-btn--primary" routerLink="/farmacia/kardex/imprimir">
-        Imprimir kardex
-      </a>
+      @if (puedeVerStock()) {
+        <a class="theme-btn theme-btn--primary" routerLink="/farmacia/kardex/imprimir">
+          Imprimir kardex
+        </a>
+      }
     </header>
 
     @if (error) {
@@ -63,7 +66,13 @@ import { Kardex, KardexListResponse } from '../../insumos/insumos.model';
                 </span>
               </td>
               <td class="num">{{ k.cantidad | number:'1.0-2' }}</td>
-              <td class="num">{{ k.saldo_resultante | number:'1.0-2' }}</td>
+              <td class="num">
+                @if (puedeVerStock() && k.saldo_resultante !== null) {
+                  {{ k.saldo_resultante | number:'1.0-2' }}
+                } @else {
+                  —
+                }
+              </td>
               <td class="ref">
                 @if (k.referencia_tipo) {
                   {{ referenciaTexto(k.referencia_tipo) }} #{{ k.referencia_id }}
@@ -163,6 +172,9 @@ import { Kardex, KardexListResponse } from '../../insumos/insumos.model';
 })
 export class KardexComponent implements OnInit {
   private svc = inject(InsumosService);
+  private auth = inject(AuthService);
+
+  readonly puedeVerStock = () => this.auth.tienePermiso('stock_ver');
 
   items: Kardex[] = [];
   total = 0;
@@ -207,6 +219,10 @@ export class KardexComponent implements OnInit {
       unidosis: 'Unidosis',
       atencion: 'Atención',
       ingreso: 'Ingreso',
+      ingreso_almacen: 'Ingreso a almacén',
+      inventario_a_ciegas: 'Inventario a ciegas',
+      devolucion: 'Devolución',
+      asignacion: 'Asignación',
       ajuste: 'Ajuste',
     };
     return etiquetas[tipo] || tipo;

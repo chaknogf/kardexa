@@ -3,7 +3,14 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 import { InsumosService } from '../../insumos/insumos.service';
-import { Insumo, InsumoDetalle, InsumoListResponse } from '../../insumos/insumos.model';
+import {
+  ImportacionInsumo,
+  ImportacionInsumoListResponse,
+  Insumo,
+  InsumoDetalle,
+  InsumoListResponse,
+} from '../../insumos/insumos.model';
+import { ImportacionLogComponent } from '../../insumos/importacion-log/importacion-log.component';
 import { AuthService } from '../../service/auth.service';
 
 /**
@@ -15,7 +22,7 @@ import { AuthService } from '../../service/auth.service';
 @Component({
   selector: 'app-catalogo',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ImportacionLogComponent],
   template: `
     <div class="page">
       <header class="page-head">
@@ -33,10 +40,16 @@ import { AuthService } from '../../service/auth.service';
               Nuevo insumo
             </button>
           }
-          @if (esAdmin()) {
-            <label class="theme-btn file-btn">
-              Importar CSV
-              <input type="file" accept=".csv" (change)="importar($event)" hidden />
+          @if (puedeEditar()) {
+            <label class="theme-btn file-btn" [class.file-btn--busy]="importando">
+              {{ importando ? 'Importando…' : 'Importar CSV' }}
+              <input
+                type="file"
+                accept=".csv"
+                (change)="importar($event)"
+                [disabled]="importando"
+                hidden
+              />
             </label>
           }
         </div>
@@ -188,6 +201,21 @@ import { AuthService } from '../../service/auth.service';
           }
         </section>
       }
+
+      @if (puedeVerLog()) {
+        <section class="theme-card" aria-label="Bitácora de importaciones CSV">
+          <div class="section-head">
+            <h3 class="section-title">Bitácora de importaciones CSV</h3>
+            <button type="button" class="theme-btn theme-btn--ghost" (click)="cargarImportaciones()">
+              Actualizar
+            </button>
+          </div>
+          <p class="muted">
+            Log de insumos creados, actualizados, códigos duplicados omitidos y errores por archivo.
+          </p>
+          <app-importacion-log [importaciones]="importaciones" />
+        </section>
+      }
     </div>
   `,
   styles: [`
@@ -211,6 +239,8 @@ import { AuthService } from '../../service/auth.service';
     .muted { margin: var(--theme-space-1) 0 0; color: var(--theme-text-muted); font-size: var(--theme-font-size-sm); }
     .head-actions { display: flex; gap: var(--theme-space-2); flex-wrap: wrap; }
     .file-btn { cursor: pointer; }
+    .file-btn--busy { opacity: .6; pointer-events: none; }
+    .section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--theme-space-2); flex-wrap: wrap; }
     .alerta { margin: 0; padding: var(--theme-space-2); border-radius: var(--theme-radius-md); font-size: var(--theme-font-size-sm); }
     .alerta--error { color: var(--theme-danger-soft); background: var(--theme-danger-dim); }
     .alerta--ok { color: var(--theme-success); background: var(--theme-success-dim); }
@@ -267,6 +297,8 @@ export class CatalogoComponent implements OnInit {
   readonly detalle = signal<InsumoDetalle | null>(null);
   readonly mensaje = signal('');
   readonly error = signal('');
+  importaciones: ImportacionInsumo[] = [];
+  importando = false;
 
   readonly pageSize = 50;
 
@@ -281,14 +313,22 @@ export class CatalogoComponent implements OnInit {
 
   ngOnInit(): void {
     this.cargar(0);
-  }
-
-  esAdmin(): boolean {
-    return this.auth.role() === 'admin';
+    if (this.puedeVerLog()) this.cargarImportaciones();
   }
 
   puedeEditar(): boolean {
-    return this.auth.tieneRol(['jefe_farmacia']);
+    return this.auth.tienePermiso('catalogo_escribir');
+  }
+
+  puedeVerLog(): boolean {
+    return this.auth.tienePermiso('lista_basica_ver');
+  }
+
+  cargarImportaciones(): void {
+    this.svc.listarImportaciones({ tipo: 'catalogo', limit: 10 }).subscribe({
+      next: (r: ImportacionInsumoListResponse) => (this.importaciones = r.items),
+      error: () => (this.importaciones = []),
+    });
   }
 
   onBuscar(valor: string): void {
@@ -398,18 +438,29 @@ export class CatalogoComponent implements OnInit {
   importar(evento: Event): void {
     const input = evento.target as HTMLInputElement;
     const archivo = input.files?.[0];
-    if (!archivo) return;
+    if (!archivo || this.importando) return;
 
     this.mensaje.set('');
     this.error.set('');
+    this.importando = true;
     this.svc.importarCsv(archivo).subscribe({
-      next: (r: { insumos_creados?: number; presentaciones_creadas?: number; errores?: unknown[] }) => {
+      next: (r) => {
+        this.importando = false;
         this.mensaje.set(
-          `Importado: ${r.insumos_creados ?? 0} insumos, ${r.presentaciones_creadas ?? 0} presentaciones, ${r.errores?.length ?? 0} errores.`,
+          `Importación #${r.importacion_id ?? '—'}: ${r.insumos_creados} insumo(s) creado(s), ` +
+          `${r.insumos_actualizados} actualizado(s), ${r.presentaciones_creadas} presentación(es) creada(s), ` +
+          `${r.presentaciones_actualizadas} actualizada(s), ${r.sin_cambios} sin cambios, ` +
+          `${r.duplicados} código(s) duplicado(s) omitido(s), ${r.errores.length} error(es).`,
         );
         this.cargar(0);
+        this.cargarImportaciones();
       },
-      error: () => this.error.set('No se pudo importar el CSV. Verifica el formato del archivo.'),
+      error: (err) => {
+        this.importando = false;
+        this.error.set(
+          err?.error?.detail || 'No se pudo importar el CSV. Verifica el formato del archivo.',
+        );
+      },
     });
     input.value = '';
   }

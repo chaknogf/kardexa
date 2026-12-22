@@ -51,9 +51,11 @@ interface LineaDespacho {
         <h2>Despachos de almacén</h2>
         <p class="muted">Prepara el despacho por lote y ejecútalo cuando el stock esté confirmado.</p>
       </div>
-      <button type="button" class="theme-btn theme-btn--primary" (click)="abrirForm()">
-        Nuevo despacho
-      </button>
+      @if (puedeCrear()) {
+        <button type="button" class="theme-btn theme-btn--primary" (click)="abrirForm()">
+          Nuevo despacho
+        </button>
+      }
     </header>
 
     @if (mostrarForm) {
@@ -307,24 +309,28 @@ interface LineaDespacho {
             <p class="desp-obs">Observaciones: {{ d.observaciones }}</p>
           }
 
-          @if (esJefe && d.estado === 'borrador') {
+          @if (d.estado === 'borrador' && (puedeDespachar() || puedeAnular())) {
             <div class="acciones">
-              <button
-                type="button"
-                class="theme-btn theme-btn--primary"
-                (click)="despachar(d)"
-                [disabled]="procesandoId === d.id"
-              >
-                {{ procesandoId === d.id ? 'Despachando…' : 'Despachar' }}
-              </button>
-              <button
-                type="button"
-                class="theme-btn theme-btn--ghost peligro"
-                (click)="anular(d)"
-                [disabled]="procesandoId === d.id"
-              >
-                Anular
-              </button>
+              @if (puedeDespachar()) {
+                <button
+                  type="button"
+                  class="theme-btn theme-btn--primary"
+                  (click)="despachar(d)"
+                  [disabled]="procesandoId === d.id"
+                >
+                  {{ procesandoId === d.id ? 'Despachando…' : 'Despachar' }}
+                </button>
+              }
+              @if (puedeAnular()) {
+                <button
+                  type="button"
+                  class="theme-btn theme-btn--ghost peligro"
+                  (click)="anular(d)"
+                  [disabled]="procesandoId === d.id"
+                >
+                  Anular
+                </button>
+              }
             </div>
           }
         </article>
@@ -522,10 +528,9 @@ export class DespachosComponent implements OnInit {
   linea: { presentacion: Presentacion | null; lote_id: number | null; cantidad: number } =
     this.lineaVacia();
 
-  get esJefe(): boolean {
-    const r = this.auth.getUsuarioActual().role;
-    return r === 'admin' || r === 'jefe_farmacia';
-  }
+  readonly puedeCrear = () => this.auth.tienePermiso('despacho_crear');
+  readonly puedeDespachar = () => this.auth.tienePermiso('despacho_ejecutar');
+  readonly puedeAnular = () => this.auth.tienePermiso('despacho_anular');
 
   ngOnInit(): void {
     this.cargar();

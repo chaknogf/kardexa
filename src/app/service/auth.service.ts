@@ -5,6 +5,7 @@ import { Observable, throwError } from 'rxjs';
 import { catchError, switchMap, tap } from 'rxjs/operators';
 
 import { environment } from '../../environments/environment';
+import { tienePermiso as rolTienePermiso } from './permisos';
 
 /** Clave de storage del JWT; el interceptor la comparte. */
 export const TOKEN_STORAGE_KEY = 'kdx_access_token';
@@ -95,6 +96,12 @@ export class AuthService {
     const actual = this.role() ?? localStorage.getItem(KEYS.role);
     if (!actual) return false;
     return actual === 'admin' || roles.includes(actual);
+  }
+
+  /** ¿El rol actual tiene el permiso indicado en la matriz de insumos? */
+  tienePermiso(permiso: string): boolean {
+    const actual = this.role() ?? localStorage.getItem(KEYS.role);
+    return rolTienePermiso(actual, permiso);
   }
 
   /** Cierra la sesión local y vuelve al login. */

@@ -1,9 +1,10 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
 
 import { InsumosService } from '../../insumos/insumos.service';
-import { PresentacionPickerComponent } from '../../insumos/presentacion-picker/presentacion-picker.component';
+import { AuthService } from '../../service/auth.service';
 import {
   Almacen,
   AlmacenListResponse,
@@ -22,13 +23,19 @@ import {
 @Component({
   selector: 'app-almacenes',
   standalone: true,
-  imports: [CommonModule, FormsModule, PresentacionPickerComponent],
+  imports: [CommonModule, FormsModule, RouterModule],
   template: `
   <div class="page">
     <header class="page-head">
       <p class="eyebrow">Farmacia · Almacén</p>
       <h2>Almacenes y lotes</h2>
-      <p class="muted">Consulta el stock real y registra ingresos con lote y vencimiento.</p>
+      <p class="muted">
+        @if (puedeVerStock()) {
+          Consulta el stock real y registra ingresos con lote y vencimiento.
+        } @else {
+          Inventario a ciegas: el stock del sistema está oculto; registra tu conteo físico.
+        }
+      </p>
     </header>
 
     <section class="theme-card" aria-label="Almacenes">
@@ -75,9 +82,13 @@ import {
                 }
               </p>
             </div>
-            <span class="lote-cantidad" [class.lote-cantidad--cero]="l.cantidad_actual <= 0">
-              {{ l.cantidad_actual | number:'1.0-2' }}
-            </span>
+            @if (puedeVerStock()) {
+              <span class="lote-cantidad" [class.lote-cantidad--cero]="(l.cantidad_actual ?? 0) <= 0">
+                {{ l.cantidad_actual | number:'1.0-2' }}
+              </span>
+            } @else {
+              <span class="lote-cantidad">Stock oculto</span>
+            }
           </div>
           <p class="lote-meta">
             <span>Lote {{ l.numero_lote || '—' }}</span>
@@ -90,7 +101,7 @@ import {
             } @else {
               <span>Sin fecha de vencimiento</span>
             }
-            @if (l.cantidad_actual <= 0) {
+            @if (puedeVerStock() && (l.cantidad_actual ?? 0) <= 0) {
               <span class="theme-badge theme-badge--danger">Sin stock</span>
             } @else if (proximoAVencer(l)) {
               <span class="theme-badge theme-badge--warning">Por vencer</span>
@@ -100,107 +111,22 @@ import {
       }
     </section>
 
-    <section class="theme-card form-card" aria-label="Ingreso de lote">
-      <h3 class="section-title">Ingreso de lote</h3>
-
-      <div class="field">
-        <span class="theme-label">Presentación</span>
-        <app-presentacion-picker [(presentacion)]="presentacion" />
-        @if (intentado && !presentacion) {
-          <span class="error">Busca y selecciona la presentación que ingresa.</span>
-        }
+    @if (puedeIngresoAlmacen()) {
+    <section class="theme-card" aria-label="Ingreso a almacén">
+      <div class="section-head">
+        <div>
+          <h3 class="section-title">Ingreso a almacén con factura</h3>
+          <p class="muted">
+            La existencia real se carga con factura o documento de respaldo; el ingreso crea el
+            lote y registra el movimiento en el kardex.
+          </p>
+        </div>
+        <a class="theme-btn theme-btn--primary" routerLink="/insumos/ingresos-almacen">
+          Ir a ingreso a almacén
+        </a>
       </div>
-
-      <label class="field">
-        <span class="theme-label">Almacén</span>
-        <select class="theme-input" [(ngModel)]="ingreso.almacen_id" name="almacen">
-          <option [ngValue]="null">Selecciona el almacén</option>
-          @for (a of almacenes; track a.id) {
-            <option [ngValue]="a.id">{{ a.codigo }} — {{ a.nombre }}</option>
-          }
-        </select>
-        @if (intentado && !ingreso.almacen_id) {
-          <span class="error">Selecciona el almacén de destino.</span>
-        }
-      </label>
-
-      <label class="field">
-        <span class="theme-label">Número de lote</span>
-        <input
-          class="theme-input"
-          [(ngModel)]="ingreso.numero_lote"
-          name="numero-lote"
-          maxlength="50"
-          placeholder="Ej. L-2026-001"
-        />
-      </label>
-
-      <label class="field">
-        <span class="theme-label">Fecha de vencimiento</span>
-        <input
-          class="theme-input"
-          type="date"
-          [(ngModel)]="ingreso.fecha_vencimiento"
-          name="fecha-vencimiento"
-        />
-      </label>
-
-      <div class="fila">
-        <label class="field">
-          <span class="theme-label">Cantidad</span>
-          <input
-            class="theme-input"
-            type="number"
-            min="0.01"
-            step="0.01"
-            inputmode="decimal"
-            [(ngModel)]="ingreso.cantidad"
-            name="cantidad"
-          />
-          @if (intentado && ingreso.cantidad <= 0) {
-            <span class="error">La cantidad debe ser mayor a cero.</span>
-          }
-        </label>
-
-        <label class="field">
-          <span class="theme-label">Costo unitario</span>
-          <input
-            class="theme-input"
-            type="number"
-            min="0"
-            step="0.01"
-            inputmode="decimal"
-            [(ngModel)]="ingreso.costo_unitario"
-            name="costo"
-          />
-        </label>
-      </div>
-
-      <label class="field">
-        <span class="theme-label">Observación (opcional)</span>
-        <textarea
-          class="theme-input"
-          rows="2"
-          maxlength="300"
-          [(ngModel)]="ingreso.observacion"
-          name="observacion"
-          placeholder="Ej. compra según orden 1234"
-        ></textarea>
-      </label>
-
-      @if (errorForm) {
-        <p class="alerta alerta--error" role="alert">{{ errorForm }}</p>
-      }
-
-      <button
-        type="button"
-        class="theme-btn theme-btn--primary"
-        (click)="ingresar()"
-        [disabled]="guardando"
-      >
-        {{ guardando ? 'Ingresando…' : 'Ingresar al almacén' }}
-      </button>
     </section>
+    }
   </div>
   `,
   styles: [`
@@ -303,6 +229,10 @@ import {
 })
 export class AlmacenesComponent implements OnInit {
   private svc = inject(InsumosService);
+  private auth = inject(AuthService);
+
+  readonly puedeVerStock = () => this.auth.tienePermiso('stock_ver');
+  readonly puedeIngresoAlmacen = () => this.auth.tienePermiso('ingreso_almacen');
 
   almacenes: Almacen[] = [];
   lotes: Lote[] = [];

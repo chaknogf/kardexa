@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 
 import { AuthService } from '../../service/auth.service';
 import { FlujoService, FlujoResumen } from '../../service/flujo.service';
+import { ETIQUETAS_ROL, ROLES } from '../../service/permisos';
 import { IconComponent } from '../../shared/icon.component';
 
 interface Paso {
@@ -25,62 +26,104 @@ interface Accion {
 
 const ACCIONES: Accion[] = [
   {
-    label: 'Solicitar insumos',
-    detalle: 'Abre una requisición para el servicio',
-    ruta: '/enfermeria/solicitar-insumos',
-    icon: 'enfermeria',
-    roles: ['paramedic'],
+    label: 'Lista básica',
+    detalle: 'Cargar y actualizar insumos básicos',
+    ruta: '/insumos/listas-basicas',
+    icon: 'caja',
+    roles: [ROLES.JEFE_FARMACIA],
   },
   {
-    label: 'Registrar consumo',
-    detalle: 'Atención abierta y consumo por paciente',
-    ruta: '/enfermeria/atenciones-insumos',
+    label: 'Dictamen técnico',
+    detalle: 'Crear, modificar y autorizar',
+    ruta: '/insumos/dictamenes-tecnicos',
+    icon: 'informe',
+    roles: [ROLES.JEFE_FARMACIA],
+  },
+  {
+    label: 'Solicitud de pedido',
+    detalle: 'Genera orden de compra documental',
+    ruta: '/insumos/solicitudes-pedido',
     icon: 'flujo',
-    roles: ['paramedic'],
+    roles: [ROLES.BODEGA, ROLES.ESTADISTICA_FARMACIA],
   },
   {
-    label: 'Administrar unidosis',
-    detalle: 'Confirma la dosis preparada por farmacia',
-    ruta: '/enfermeria/unidosis',
+    label: 'Ingreso a almacén',
+    detalle: 'Cargar existencia real con factura',
+    ruta: '/insumos/ingresos-almacen',
+    icon: 'caja',
+    roles: [ROLES.BODEGA],
+  },
+  {
+    label: 'Devoluciones',
+    detalle: 'Devolver insumos entre almacenes o servicios',
+    ruta: '/insumos/devoluciones',
+    icon: 'flujo',
+    roles: [ROLES.JEFE_FARMACIA, ROLES.AUXILIAR_FARMACIA, ROLES.BODEGA, ROLES.JEFE_SERVICIO],
+  },
+  {
+    label: 'Inventario a ciegas',
+    detalle: 'Conteo físico sin ver el stock del sistema',
+    ruta: '/farmacia/inventario-a-ciegas',
     icon: 'check',
-    roles: ['paramedic'],
+    roles: [ROLES.AUXILIAR_FARMACIA, ROLES.ESTADISTICA_FARMACIA],
   },
   {
     label: 'Aprobar requisiciones',
     detalle: 'Bandeja de solicitudes de los servicios',
     ruta: '/farmacia/requisiciones',
     icon: 'farmacia',
-    roles: ['jefe_farmacia', 'auxiliar_farmacia'],
+    roles: [ROLES.JEFE_FARMACIA],
   },
   {
     label: 'Ejecutar despachos',
     detalle: 'Salidas de almacén y traslados',
     ruta: '/farmacia/despachos',
     icon: 'informe',
-    roles: ['jefe_farmacia', 'auxiliar_farmacia'],
+    roles: [ROLES.AUXILIAR_FARMACIA, ROLES.BODEGA],
   },
   {
-    label: 'Preparar unidosis',
-    detalle: 'Dosis unitarias por paciente',
-    ruta: '/farmacia/unidosis',
-    icon: 'enfermeria',
-    roles: ['jefe_farmacia', 'auxiliar_farmacia'],
-  },
-  {
-    label: 'Revisar stock',
-    detalle: 'Lotes, vencimientos y kardex',
+    label: 'Revisar stock y kardex',
+    detalle: 'Lotes, vencimientos y movimientos',
     ruta: '/insumos/almacenes',
     icon: 'caja',
-    roles: ['jefe_farmacia', 'auxiliar_farmacia'],
+    roles: [ROLES.JEFE_FARMACIA, ROLES.ESTADISTICA_FARMACIA, ROLES.BODEGA],
+  },
+  {
+    label: 'Asignar a paciente',
+    detalle: 'Por expediente en hospitalización, emergencia o coex',
+    ruta: '/enfermeria/asignaciones-insumo',
+    icon: 'enfermeria',
+    roles: [ROLES.JEFE_SERVICIO],
+  },
+  {
+    label: 'Stock de servicio',
+    detalle: 'Existencias disponibles para tu servicio',
+    ruta: '/insumos/almacenes',
+    icon: 'caja',
+    roles: [ROLES.JEFE_SERVICIO],
+  },
+  {
+    label: 'Solicitar insumos',
+    detalle: 'Abre una requisición para el servicio',
+    ruta: '/enfermeria/solicitar-insumos',
+    icon: 'enfermeria',
+    roles: [ROLES.JEFE_SERVICIO],
+  },
+  {
+    label: 'Reportes por rol',
+    detalle: 'Turno, servicios y existencias',
+    ruta: '/farmacia/reportes/roles',
+    icon: 'informe',
+    roles: [
+      ROLES.JEFE_FARMACIA,
+      ROLES.AUXILIAR_FARMACIA,
+      ROLES.ESTADISTICA_FARMACIA,
+      ROLES.BODEGA,
+      ROLES.JEFE_SERVICIO,
+      ROLES.SUBDIRECTOR_ENFERMERIA,
+    ],
   },
 ];
-
-const ROLES: Record<string, string> = {
-  admin: 'Administrador',
-  jefe_farmacia: 'Jefe de farmacia',
-  auxiliar_farmacia: 'Auxiliar de farmacia',
-  paramedic: 'Enfermería',
-};
 
 /** Tablero del flujo: estado de cada bandeja y la siguiente acción por rol. */
 @Component({
@@ -166,7 +209,7 @@ const ROLES: Record<string, string> = {
             </p>
           } @else {
             <ul class="alertas-lista">
-              @if (resumen().requisicionesPendientes > 0) {
+              @if (puedeAutorizarRequisiciones() && resumen().requisicionesPendientes > 0) {
                 <li>
                   <app-icon name="alerta" [size]="18" />
                   <span>
@@ -176,7 +219,7 @@ const ROLES: Record<string, string> = {
                   <a routerLink="/farmacia/requisiciones">Revisar</a>
                 </li>
               }
-              @if (resumen().despachosBorrador > 0) {
+              @if (puedeEjecutarDespachos() && resumen().despachosBorrador > 0) {
                 <li>
                   <app-icon name="alerta" [size]="18" />
                   <span>
@@ -186,24 +229,14 @@ const ROLES: Record<string, string> = {
                   <a routerLink="/farmacia/despachos">Ejecutar</a>
                 </li>
               }
-              @if (resumen().unidosisPreparadas > 0) {
-                <li>
-                  <app-icon name="alerta" [size]="18" />
-                  <span>
-                    <strong>{{ resumen().unidosisPreparadas }}</strong>
-                    unidosis preparada(s) por administrar.
-                  </span>
-                  <a routerLink="/enfermeria/unidosis">Administrar</a>
-                </li>
-              }
-              @if (resumen().atencionesAbiertas > 0) {
+              @if (tieneRol([ROLES.JEFE_SERVICIO]) && resumen().atencionesAbiertas > 0) {
                 <li>
                   <app-icon name="check" [size]="18" />
                   <span>
                     <strong>{{ resumen().atencionesAbiertas }}</strong>
                     atención(es) abierta(s) con consumo en curso.
                   </span>
-                  <a routerLink="/enfermeria/atenciones-insumos">Ver</a>
+                  <a routerLink="/enfermeria/asignaciones-insumo">Ver asignaciones</a>
                 </li>
               }
             </ul>
@@ -219,11 +252,11 @@ const ROLES: Record<string, string> = {
           </div>
         </div>
         <ol class="como-lista">
-          <li><span>1</span> Enfermería crea la requisición con insumo, presentación y cantidad.</li>
-          <li><span>2</span> Farmacia la aprueba (o la rechaza con observación).</li>
-          <li><span>3</span> Farmacia prepara el despacho y lo ejecuta; el stock baja por lote (FEFO) y queda en kardex.</li>
-          <li><span>4</span> Enfermería administra la unidosis o registra el consumo en la atención del paciente.</li>
-          <li><span>5</span> El kardex conserva la trazabilidad completa del movimiento.</li>
+          <li><span>1</span> Catálogo de insumos → jefe de farmacia carga la lista básica y emite el dictamen técnico.</li>
+          <li><span>2</span> La solicitud de pedido crea una orden de compra que se respalda por documento y registra cantidades (sin mover stock).</li>
+          <li><span>3</span> El ingreso a almacén carga la cantidad real de existencia con factura y abre el kardex de bodega.</li>
+          <li><span>4</span> Las entradas y salidas se gestionan por requisiciones y despachos; el auxiliar cuenta a ciegas y estadística rectifica.</li>
+          <li><span>5</span> Farmacia y productos afines despachan; enfermería asigna insumos por expediente a paciente en hospitalización, emergencia o coex y actualiza el kardex.</li>
         </ol>
       </section>
     </div>
@@ -416,24 +449,48 @@ export class FlujoComponent {
     unidosisPreparadas: 0,
   });
 
+  readonly ROLES = ROLES;
+  readonly tieneRol = (roles: readonly string[]) => this.auth.tieneRol(roles);
+  readonly puedeAutorizarRequisiciones = () => this.auth.tienePermiso('requisicion_autorizar');
+  readonly puedeEjecutarDespachos = () => this.auth.tienePermiso('despacho_ejecutar');
+
   readonly acciones = computed(() => ACCIONES.filter((a) => !a.roles || this.auth.tieneRol(a.roles)));
 
   readonly pasos = computed<Paso[]>(() => {
     const r = this.resumen();
-    // Cada etapa lleva a la bandeja que el rol puede abrir: farmacia no
-    // entra a las pantallas de enfermería (y viceversa) por el roleGuard.
-    const farmacia = this.auth.tieneRol(['jefe_farmacia', 'auxiliar_farmacia']);
-    const enfermeria = this.auth.tieneRol(['paramedic']);
-    const rutaEnfermeria = (ruta: string) => (enfermeria ? ruta : '/farmacia/requisiciones');
-    const rutaFarmacia = (ruta: string) => (farmacia ? ruta : '/enfermeria/solicitar-insumos');
+    // Cada etapa lleva a una bandeja permitida por el roleGuard del rol activo.
+    const rutaSegura = (rutas: readonly [readonly string[], string][], porDefecto: string) => {
+      for (const [roles, ruta] of rutas) {
+        if (this.auth.tieneRol(roles)) return ruta;
+      }
+      return porDefecto;
+    };
+    const rutaAtenciones =
+      this.auth.role() === ROLES.JEFE_SERVICIO
+        ? '/enfermeria/asignaciones-insumo'
+        : '/farmacia/reportes/roles';
+    const rutaRequisiciones = rutaSegura(
+      [
+        [[ROLES.JEFE_FARMACIA, ROLES.ESTADISTICA_FARMACIA], '/farmacia/requisiciones'],
+        [[ROLES.AUXILIAR_FARMACIA, ROLES.BODEGA], '/farmacia/despachos'],
+        [[ROLES.JEFE_SERVICIO], '/enfermeria/solicitar-insumos'],
+      ],
+      '/farmacia/reportes/roles',
+    );
+    const rutaDespachos = rutaSegura(
+      [[[ROLES.AUXILIAR_FARMACIA, ROLES.BODEGA], '/farmacia/despachos']],
+      '/farmacia/reportes/roles',
+    );
 
     return [
       {
         numero: '01',
-        titulo: 'Atenciones abiertas',
-        detalle: 'Pacientes con consumo en curso',
+        titulo: this.auth.role() === ROLES.JEFE_SERVICIO ? 'Asignación a pacientes' : 'Atenciones abiertas',
+        detalle: this.auth.role() === ROLES.JEFE_SERVICIO
+          ? 'Insumos asignados por expediente'
+          : 'Pacientes con consumo en curso',
         valor: r.atencionesAbiertas,
-        ruta: farmacia ? '/farmacia/unidosis' : rutaEnfermeria('/enfermeria/atenciones-insumos'),
+        ruta: rutaAtenciones,
         accent: '#fbbf24',
       },
       {
@@ -441,7 +498,7 @@ export class FlujoComponent {
         titulo: 'Por aprobar',
         detalle: 'Requisiciones de los servicios',
         valor: r.requisicionesPendientes,
-        ruta: rutaFarmacia('/farmacia/requisiciones'),
+        ruta: rutaRequisiciones,
         accent: '#38bdf8',
       },
       {
@@ -449,7 +506,7 @@ export class FlujoComponent {
         titulo: 'Aprobadas',
         detalle: 'Listas para preparar despacho',
         valor: r.requisicionesAprobadas,
-        ruta: rutaFarmacia('/farmacia/requisiciones'),
+        ruta: rutaRequisiciones,
         accent: '#34d399',
       },
       {
@@ -457,23 +514,17 @@ export class FlujoComponent {
         titulo: 'Despachos en borrador',
         detalle: 'Pendientes de ejecutar stock',
         valor: r.despachosBorrador,
-        ruta: rutaFarmacia('/farmacia/despachos'),
+        ruta: rutaDespachos,
         accent: '#a78bfa',
-      },
-      {
-        numero: '05',
-        titulo: 'Unidosis preparadas',
-        detalle: 'Pendientes de administrar',
-        valor: r.unidosisPreparadas,
-        ruta: farmacia ? '/farmacia/unidosis' : rutaEnfermeria('/enfermeria/unidosis'),
-        accent: '#f472b6',
       },
     ];
   });
 
   readonly totalPendientes = computed(() => {
     const r = this.resumen();
-    return r.requisicionesPendientes + r.despachosBorrador + r.unidosisPreparadas;
+    const req = this.puedeAutorizarRequisiciones() ? r.requisicionesPendientes : 0;
+    const desp = this.puedeEjecutarDespachos() ? r.despachosBorrador : 0;
+    return req + desp;
   });
 
   readonly nombreCorto = computed(() => {
@@ -483,7 +534,7 @@ export class FlujoComponent {
 
   readonly rolLegible = computed(() => {
     const rol = this.auth.role() ?? '';
-    return ROLES[rol] ?? rol;
+    return ETIQUETAS_ROL[rol] ?? rol;
   });
 
   constructor() {

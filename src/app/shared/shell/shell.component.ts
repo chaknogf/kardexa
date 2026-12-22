@@ -4,6 +4,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 import { AuthService } from '../../service/auth.service';
 import { ThemeService } from '../../service/theme.service';
+import { NAV_ROLES, ETIQUETAS_ROL } from '../../service/permisos';
 import { IconComponent } from '../icon.component';
 
 interface NavItem {
@@ -19,9 +20,6 @@ interface NavGroup {
   accent: string;
   items: NavItem[];
 }
-
-const FARMACIA = ['jefe_farmacia', 'auxiliar_farmacia'] as const;
-const ENFERMERIA = ['paramedic'] as const;
 
 const NAV: NavGroup[] = [
   {
@@ -45,21 +43,56 @@ const NAV: NavGroup[] = [
         descripcion: 'Insumos y presentaciones',
         route: '/insumos/catalogo',
         icon: 'caja',
-        roles: FARMACIA,
+        roles: NAV_ROLES.CATALOGO,
       },
       {
         label: 'Almacenes y lotes',
         descripcion: 'Stock, ingresos y ajustes',
         route: '/insumos/almacenes',
         icon: 'caja',
-        roles: FARMACIA,
+        roles: NAV_ROLES.ALMACENES,
       },
       {
         label: 'Kardex',
         descripcion: 'Movimientos de stock',
         route: '/insumos/kardex',
         icon: 'kardex',
-        roles: FARMACIA,
+        roles: NAV_ROLES.KARDEX,
+      },
+      {
+        label: 'Lista básica',
+        descripcion: 'Cargar y consultar la lista básica',
+        route: '/insumos/listas-basicas',
+        icon: 'caja',
+        roles: NAV_ROLES.LISTAS_BASICAS,
+      },
+      {
+        label: 'Dictamen técnico',
+        descripcion: 'Crear, modificar y autorizar',
+        route: '/insumos/dictamenes-tecnicos',
+        icon: 'informe',
+        roles: NAV_ROLES.DICTAMENES,
+      },
+      {
+        label: 'Solicitud de pedido',
+        descripcion: 'Pedidos y orden de compra documental',
+        route: '/insumos/solicitudes-pedido',
+        icon: 'flujo',
+        roles: NAV_ROLES.SOLICITUDES_PEDIDO,
+      },
+      {
+        label: 'Ingreso a almacén',
+        descripcion: 'Cargar existencia real con factura',
+        route: '/insumos/ingresos-almacen',
+        icon: 'caja',
+        roles: NAV_ROLES.INGRESOS_ALMACEN,
+      },
+      {
+        label: 'Devoluciones',
+        descripcion: 'Devolver insumos entre almacenes o servicios',
+        route: '/insumos/devoluciones',
+        icon: 'flujo',
+        roles: NAV_ROLES.DEVOLUCIONES,
       },
     ],
   },
@@ -69,31 +102,51 @@ const NAV: NavGroup[] = [
     items: [
       {
         label: 'Requisiciones',
-        descripcion: 'Aprobar o rechazar solicitudes',
+        descripcion: 'Autorizar o crear solicitudes',
         route: '/farmacia/requisiciones',
         icon: 'farmacia',
-        roles: FARMACIA,
+        roles: NAV_ROLES.REQUISICIONES,
       },
       {
         label: 'Despachos',
         descripcion: 'Preparar y ejecutar salidas',
         route: '/farmacia/despachos',
         icon: 'informe',
-        roles: FARMACIA,
+        roles: NAV_ROLES.DESPACHOS,
       },
       {
         label: 'Unidosis',
         descripcion: 'Preparar dosis unitarias',
         route: '/farmacia/unidosis',
         icon: 'enfermeria',
-        roles: FARMACIA,
+        roles: NAV_ROLES.SOLO_ADMIN,
+      },
+      {
+        label: 'Inventario a ciegas',
+        descripcion: 'Conteo físico y rectificación',
+        route: '/farmacia/inventario-a-ciegas',
+        icon: 'check',
+        roles: NAV_ROLES.INVENTARIO_CIEGAS,
+      },
+    ],
+  },
+  {
+    title: 'Reportes',
+    accent: '#f472b6',
+    items: [
+      {
+        label: 'Reportes por rol',
+        descripcion: 'Turno, servicios y existencias',
+        route: '/farmacia/reportes/roles',
+        icon: 'informe',
+        roles: NAV_ROLES.REPORTES,
       },
       {
         label: 'Informe por periodo',
         descripcion: 'Despachos y kardex imprimibles',
         route: '/farmacia/reportes/periodo',
         icon: 'informe',
-        roles: FARMACIA,
+        roles: NAV_ROLES.INFORME_PERIODO,
       },
     ],
   },
@@ -106,35 +159,32 @@ const NAV: NavGroup[] = [
         descripcion: 'Nueva requisición para el servicio',
         route: '/enfermeria/solicitar-insumos',
         icon: 'enfermeria',
-        roles: ENFERMERIA,
+        roles: NAV_ROLES.ENFERMERIA_SOLICITAR,
       },
       {
         label: 'Atenciones',
         descripcion: 'Consumo de insumos por paciente',
         route: '/enfermeria/atenciones-insumos',
         icon: 'flujo',
-        roles: ENFERMERIA,
+        roles: NAV_ROLES.SOLO_ADMIN,
       },
       {
-        label: 'Administrar unidosis',
-        descripcion: 'Confirmar dosis al pie de cama',
+        label: 'Unidosis',
+        descripcion: 'Consulta de dosis preparadas por farmacia',
         route: '/enfermeria/unidosis',
         icon: 'check',
-        roles: ENFERMERIA,
+        roles: NAV_ROLES.SOLO_ADMIN,
+      },
+      {
+        label: 'Asignación por expediente',
+        descripcion: 'Insumos a paciente (hosp./emerg./coex)',
+        route: '/enfermeria/asignaciones-insumo',
+        icon: 'enfermeria',
+        roles: NAV_ROLES.ENFERMERIA_ASIGNACIONES,
       },
     ],
   },
 ];
-
-const ROLES: Record<string, string> = {
-  admin: 'Administrador',
-  jefe_farmacia: 'Jefe de farmacia',
-  auxiliar_farmacia: 'Auxiliar de farmacia',
-  paramedic: 'Enfermería',
-  editor: 'Editor',
-  regular: 'Usuario',
-  read_only: 'Solo lectura',
-};
 
 /** Layout principal: navegación por áreas del flujo y sesión activa. */
 @Component({
@@ -415,7 +465,7 @@ export class ShellComponent {
 
   readonly rolLegible = computed(() => {
     const rol = this.auth.role() ?? '';
-    return ROLES[rol] ?? rol;
+    return ETIQUETAS_ROL[rol] ?? rol;
   });
 
   abrir(): void {
